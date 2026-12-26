@@ -10,17 +10,17 @@ Check a box when the code is wired into the Kaggle entry point. Record execution
 - [x] 06 Lookbacks, decay, adaptive windows and window blends
 - [x] 07 Random, TPE, halving and local search
 - [x] 08 Direct, recursive, pooled and multi-output horizon forecasts
-- [ ] 09 Predictive paths and median comparisons
-- [ ] 10 Diverse constrained, robust and specialist ensembles
-- [ ] 11 Historical regime and feature-based gates
-- [ ] 12 Stress tests, ablations and diagnostics
-- [ ] 13 Chronological selection with fully observed earlier folds
+- [x] 09 Predictive paths and median comparisons
+- [x] 10 Diverse constrained, robust and specialist ensembles
+- [x] 11 Historical regime and feature-based gates
+- [x] 12 Stress tests, ablations and diagnostics
+- [x] 13 Chronological selection with fully observed earlier folds
 - [x] 14 ETS-relative ranking and MAE
-- [ ] 15 Hybrid forecast error corrections
+- [x] 15 Hybrid forecast error corrections
 - [x] 16 Staged tournament and recovery
 - [x] 17 Adaptive proposals, failures, pruning and provenance
-- [ ] 18 Kaggle storage, registry and reproducible outputs
-- [ ] 19 Compute allocation and runtime tracking
-- [ ] 20 Score targets and benchmark reporting
-- [ ] 21 Second-tier methods and uncertainty assessment
+- [x] 18 Kaggle storage, registry and reproducible outputs
+- [x] 19 Compute allocation and runtime tracking
+- [x] 20 Score targets and benchmark reporting
+- [x] 21 Second-tier methods and uncertainty assessment
 - [ ] 22 End-to-end Kaggle execution and verification
