@@ -23,4 +23,17 @@ Check a box when the code is wired into the Kaggle entry point. Record execution
 - [x] 19 Compute allocation and runtime tracking
 - [x] 20 Score targets and benchmark reporting
 - [x] 21 Second-tier methods and uncertainty assessment
-- [ ] 22 End-to-end Kaggle execution and verification
+- [x] 22 End-to-end Kaggle execution and verification
+
+## Handoff
+
+Kaggle completed the full tournament through notebook version 4. All 62 forecast methods passed the three-month-start checks. Version 4 passed the checks for mature training histories, forecasts, paths and sample schema. Per-fit failures and numerical rejections are recorded in the Kaggle registry. See the [private notebook](https://www.kaggle.com/code/adi4r86/aviation-overkill) and its version history for the run reports and submissions. All model inputs and generated outputs live on Kaggle.
+
+The submitted version 3 path median and version 4 change-point blend are available in Kaggle submission history. Version 4 is the preferred candidate. Keep the original ETS control available. Historical windows overlap. The most recent three-year period has already informed earlier development.
+
+### Follow-up work
+
+- [ ] Configure a GitHub Actions dispatch with a scoped Kaggle credential and record the triggering Git SHA. The current launcher can deploy checked-out code with an authenticated CLI.
+- [ ] Run the independent saved-output audit in a private Kaggle notebook with the completed run attached. The assertions in the main pipeline ran during the tournament.
+- [ ] Investigate spline configurations with incompatible design dimensions and extreme Gaussian-process outputs. Recheck all issue months after any fixes.
+- [ ] Study the remaining underforecast by year and test annual growth sensitivity. Keep the current ranking policy frozen for comparisons.
