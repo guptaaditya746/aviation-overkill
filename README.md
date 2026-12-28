@@ -1,50 +1,149 @@
-# Aviation Overkill
+<h1 align="center">Aviation Overkill</h1>
 
-A private experiment runner for the [Aviation Forecasting Challenge](https://www.kaggle.com/competitions/aviation-forecasting-challenge). Forecast 36 monthly commercial traffic counts from the supplied monthly history. Kaggle evaluates mean absolute error.
+<p align="center"><i>Does a huge model tournament forecast monthly flights better than one simple model, and can we trust its own score?</i></p>
 
-[Implementation ledger](TODO.md) · [Kaggle research notebook](https://www.kaggle.com/code/adi4r86/aviation-overkill) · [Model checks](https://www.kaggle.com/code/adi4r86/aviation-overkill-check)
+<p align="center"><a href="https://www.kaggle.com/competitions/aviation-forecasting-challenge"><img alt="Kaggle: Aviation Forecasting Challenge" src="https://img.shields.io/badge/Kaggle-Aviation%20Forecasting-20beff"></a> <img alt="status: competition open until 30 Dec 2026" src="https://img.shields.io/badge/status-competition%20open-f2a900"> <a href="https://github.com/guptaaditya746/aviation-overkill/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/guptaaditya746/aviation-overkill/actions/workflows/ci.yml/badge.svg"></a> <img alt="python: 3.10+" src="https://img.shields.io/badge/python-3.10+-3776ab"></p>
 
-## Reproduce a run
+<p align="center"><img src="docs/figures/kaggle_results.png" alt="Error of the tournament winner and of ETS at ten past dates, and the public scores of four submissions" width="100%"></p>
 
-Use an authenticated Kaggle CLI with competition access. The launcher checks Python syntax, packages source in a temporary directory, and starts a private CPU notebook. Competition files, fitted models, prediction paths, backtests, and submission files stay on Kaggle. The notebook runs with internet disabled.
+**TL;DR.** The task: 18 years of monthly flight counts, forecast the next 36 months. The tournament tried 2,000 settings of 62 methods.
+Its winner reported a 44% lower error than ETS, a simple standard model. On Kaggle's public score it was 22% lower (182.7 against 235.5).
+So it helped, but by about half as much as it claimed. On made-up series, a small version of the same tournament
+was usually **worse** than ETS. **A tournament that picks its own winner is too optimistic.**
 
-```sh
-python deploy.py --slug aviation-overkill-check --smoke
-python deploy.py --slug aviation-overkill
-kaggle kernels status adi4r86/aviation-overkill
-kaggle kernels logs adi4r86/aviation-overkill -f
+**Preparing for an interview?** Read [NOTES.md](NOTES.md): every idea with a picture, results, failures, questions with answers.
+
+## Results
+
+### On Kaggle (real data)
+
+The score is the mean absolute error (MAE) in flights per month. Lower is better.
+
+| Submission | Error in past tests | Kaggle public score |
+| :-- | --: | --: |
+| 1. ETS, the simple model | 278.79 | 235.51 |
+| 2. Month-specific trend (ridge) | not in this test | 251.19 |
+| 3. Tournament: median of simulated paths | 178.18 | 193.23 |
+| 4. Tournament: change-point blend (winner) | **156.36** | **182.71** |
+
+<sub>Past tests: average over ten dates, each followed by 36 months ([log of version 4](results/kaggle/run_v4.json); submission 3 was made by version 3). Public scores:
+[submission list](results/kaggle/public_scores.json), 28 December 2026. The competition is open until 30 December 2026, 23:00. The private score, which decides
+the ranking, is not known. **Nothing here is a final result.**</sub>
+
+**Why no interval?** The ten test periods overlap. Only the first and the last share no month, so there are about two independent tests.
+An interval from two tests would only look exact. The winner had the lower error at all ten dates, but the same ten dates also chose it.
+
+- **The gain comes from the yearly level.** With perfect monthly patterns, ETS still has an error of 240 and the winner 109 ([chart](docs/figures/where_error.png)).
+- **The forecasts are too low:** 83 flights per month on average in the past tests.
+- **Three past periods were too few.** They preferred model 2 over ETS (246.92 against 302.46). Kaggle's public score showed the opposite.
+
+### Can we trust the tournament's own score? (made-up data)
+
+On Kaggle we have one series and cannot repeat the test. So I made 60 series, ran a small tournament on each, and then opened 36 hidden months.
+
+<p align="center"><img src="docs/figures/study.png" alt="Reported error ratio against real error ratio on 60 made-up series" width="95%"></p>
+
+| Winner's error divided by the error of ETS | Typical ratio | 95% interval |
+| :-- | --: | :-: |
+| Reported by the tournament | 0.82 | 0.78 to 0.87 |
+| Real, on the hidden months | **1.29** | 1.12 to 1.52 |
+
+- **It promised an 18% lower error and delivered a 29% higher one.** It left ETS 46 times: 15 times it was better, 31 times worse.
+- **Why?** It compares 36 strategies on ten overlapping periods. The luckiest one looks best.
+- **The "80%" ranges held only 52% of the hidden months.** They are much too narrow.
+- **Limits.** The made-up series suit ETS well, and this is the small version (100 settings, no trees, no neural networks). On the real data the
+  tournament did beat ETS on the public score. The study shows that the *reported* gain can mislead, not that tournaments never work.
+
+Saved numbers and how to rebuild them: [results/](results/README.md).
+
+## See it on one example
+
+**Made-up data, not a real airport.** You see months 1 to 216. What happens in months 217 to 252?
+
+```mermaid
+flowchart LR
+    A["216 known<br/>months"] --> B["Stand at an<br/>old date"]
+    B --> C["Forecast<br/>36 months"]
+    C --> D["Compare with<br/>what happened"]
+    D --> E["Repeat for<br/>10 dates"]
+    E --> F["Choose a winner,<br/>forecast 217-252"]
 ```
 
-For recovery, attach a completed private notebook output with `--resume adi4r86/aviation-overkill-screen`. The loader accepts a SQLite cache only when its key matches the training series and forecast source files. A changed model implementation forces recomputation. Resume depends on Kaggle publishing an output snapshot. SQLite commits during a session alone cannot recover a terminated worker. The package versions and hashes are captured in each run. Kaggle image changes can affect numerical results.
+![The forecast, the error at ten past dates, and the hidden months](results/demo/demo.png)
 
-## How forecasts are selected
+1. **Go back in time.** Stand at month 144 and forget everything after it.
+2. **Use only finished tests.** A forecast made at month 108 can be checked: its 36 months end at 144. One made at month 112 cannot, because month 148
+   is still unknown. This rule stops leaks.
+3. **Search.** 100 settings are tried and the best 20 are kept. They are combined in 36 ways, for example mean, median or learned weights.
+4. **Test.** Repeat for ten dates. The winner has an average error of 118.3, ETS 121.1.
+5. **Open the hidden months.** Now the winner has 274.6 and ETS 273.2. The small lead is gone, and both errors are more than twice as large.
 
-1. Use 25 origins four months apart with a 36-month horizon. Screen at observations 84, 96 and 108. These outcomes mature by observation 144. Random configurations, Optuna TPE trials, parent crossover and local mutations share the same screen.
-2. Keep controls and a family quota while reducing the field to 500 and then 150 configurations. At each of ten outer origins from 144 to 180, use only earlier origins whose 36 outcomes have matured. Refit and reduce to 50 and then 20. Feature selection, transforms, regimes, profiles, and training labels use the available prefix. Use a diverse subset of up to ten forecasts to train blends and simulate paths.
-3. For each strategy calculate average, maximum, median and standard deviation of origin MAE relative to ETS. The composite weights are 65%, 20%, 10% and 5%. A challenger must lower both mean MAE and composite score, win at least six dates and keep its worst MAE within 110% of the ETS worst. The final choice uses all ten outer dates, which makes the reported winner's error optimistic. Only the two endpoints have disjoint outcomes. The last three historical years were studied earlier.
-4. Save the selected 36 values in the competition sample order, plus alternative files in the Kaggle output. Review the saved policy, errors, sensitivity and daily allowance before sending a frozen candidate. No public scores enter the ranking code.
+**What went wrong?** Growth slowed down after month 216. Nothing in the history said so, and no choice of model can fix that.
 
-## Code map
+## Try it in one minute
 
-| Source | Responsibility |
-| --- | --- |
-| [master_pipeline.py](src/master_pipeline.py) | Input validation, thread limits, smoke checks, execution |
-| [registry.py](src/registry.py) | SQLite fit cache, forecast buffers, settings, warnings, failures and decisions |
-| [features.py](src/features.py) | Calendar, historical states, segmentation, transformations of lag histories |
-| [hierarchy.py](src/hierarchy.py) | Growth curves, annual profiles, temporal aggregation and reconciliation |
-| [statistical.py](src/statistical.py) | Dynamic linear models, seasonal regression, ARIMA, smoothing, regimes, decompositions and Gaussian processes |
-| [learning.py](src/learning.py) | Direct anchors with interpolation, recursive, hybrid, pooled and multi-output learning |
-| [models.py](src/models.py) | Forecast dispatch, controls, configuration domains and history alignment |
-| [search.py](src/search.py) | Proposal budgets, ranking, pruning, local and genetic search |
-| [ensemble.py](src/ensemble.py) | Error correlation, stacking, historical gates, specialist weights and residual correction |
-| [extensions.py](src/extensions.py) | Seasonal partial pooling, GP mixtures, change points, ablation and cost reporting |
-| [uncertainty.py](src/uncertainty.py) | Growth scenarios, block resampling, path draws and exploratory uncertainty |
-| [tournament.py](src/tournament.py) | Nested evaluation, error attribution, robustness, final selection, candidate creation and reports |
+No download, no GPU, no Kaggle account. About 15 seconds after the install.
 
-## Reading the Kaggle output
+```bash
+pip install -e ".[demo]"
+python scripts/demo.py                # the example above, from data to result
+python scripts/demo.py --seed 7       # another made-up airport
+python scripts/demo.py --cutoff 150   # the no-leak rule for one month
+```
 
-The output root is `/kaggle/working/aviation_overkill`. Start with `reports/selection.json`, `reports/ranking.csv`, and `backtesting/by_origin.csv`. The total-only diagnostic holds the observed monthly shares fixed and tests forecast totals. The share-only diagnostic supplies observed totals to predicted profiles. Each is a counterfactual diagnostic after forecasting. Their absolute errors can offset each other and should be interpreted separately.
+```
+You stand at month 150. Everything after it is unknown.
+Allowed test dates: 84 to 112 (8 dates).
+First blocked date: 116. Its 36 months end at month 152, after 150.
+```
 
-Use `ensembles/origin_*.json` to trace member IDs and weights, `configs/registry.json` for parameters and `checkpoints/*.sqlite` for model forecasts. The SQLite schema stores one native float64 vector of length 36 per successful model and date. The experiment table lists warning and error details. All final forecasts and the complete source are saved by the private Kaggle notebook.
+The demo uses the functions of the real pipeline with a smaller budget, and then checks its own saved files with `audit.py`.
 
-The simulation uses explicitly chosen shock scaling. Check path coverage against the saved historical outcomes. Dependence among overlapping origins limits the bootstrap, model confidence set and empirical interval estimates. Compute percentages in the proposal are planning targets. The scheduler uses per-family configuration budgets and measured fit times with successive halving.
+## Quick start
+
+```bash
+pip install -e ".[dev]"
+ruff check . && pytest -q                      # 84 tests on the CPU; methods with optional libraries are skipped
+python scripts/study.py                        # the study with 60 series, about 5 minutes on 4 cores
+python scripts/make_figures.py                 # charts from the saved results
+python deploy.py --dry-run demo_output/kernel  # build the Kaggle notebook, upload nothing
+```
+
+The full run happens on Kaggle, in a private notebook without internet. It needs a Kaggle account that has joined the competition:
+
+```bash
+python deploy.py --slug aviation-overkill-check --smoke   # test all 62 methods first
+python deploy.py --slug aviation-overkill                 # full tournament; the last one took about 5 minutes
+```
+
+## Layout
+
+```
+NOTES.md                 interview notes: ideas, results, limits, questions
+src/aviation_overkill/
+  features, hierarchy, statistical, learning   the 62 forecast methods
+  models                 names, settings, one forecast() for all of them
+  search, registry       try settings, keep the good ones, store every fit in SQLite
+  ensemble, extensions, uncertainty   combine forecasts, simulate paths
+  tournament             nested test over time, winner, reports
+  small, synthetic       the small version and made-up series
+  audit                  recompute the scores from the saved files
+scripts/                 demo, study, charts
+results/                 saved numbers behind this page
+tests/                   also check that this page matches results/
+deploy.py                send the code to a private Kaggle notebook
+TODO.md                  the original plan and what is still open
+```
+
+## Status and limits
+
+- **The code was repaired after the Kaggle run** (28 December 2026, [list of bugs](NOTES.md#bugs-that-were-fixed)). The scores above come from the older code,
+  commit `b6776af`. The repaired code has run on made-up data only, so I do not know if it scores better.
+- **Not independent:** the years 2014 to 2016 were already seen during early development, and they are part of the test periods.
+- **Never done:** the audit of the real saved output, and automatic deployment from GitHub.
+- **No competition data is in this repo.** Results are totals and averages only.
+
+> A learning project. The public score uses only a part of the hidden months. The private score decides, and it is not out yet.
+
+**Data source.** Monthly figures of Dutch airports by CBS StatLine (CC BY 4.0), provided by the
+[competition](https://www.kaggle.com/competitions/aviation-forecasting-challenge). The host does not allow using the real later figures.
