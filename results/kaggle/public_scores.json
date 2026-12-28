@@ -1,0 +1,43 @@
+{
+ "source": "Kaggle submission list of the owner, read on 28 December 2026. Lower is better (MAE).",
+ "status": "The competition ends on 2026-12-30 23:00. Private scores are not known yet.",
+ "submissions": [
+  {
+   "order": 1,
+   "forecast": "First 36-month forecast (ETS)",
+   "public": 235.51,
+   "chosen_by": "mean error on three past periods"
+  },
+  {
+   "order": 2,
+   "forecast": "Month-specific trend (ridge, last 60 months)",
+   "public": 251.19,
+   "chosen_by": "mean error on three past periods"
+  },
+  {
+   "order": 3,
+   "forecast": "Median of simulated paths",
+   "public": 193.23,
+   "chosen_by": "tournament, ten past dates"
+  },
+  {
+   "order": 4,
+   "forecast": "Change-point blend",
+   "public": 182.71,
+   "chosen_by": "tournament, ten past dates"
+  }
+ ],
+ "three_period_mae": {
+  "ets": 302.46,
+  "ridge": 246.92
+ },
+ "three_period_source": "Log of the private notebook aviation-long-horizon-forecast",
+ "mapping": "Submissions 1 and 2 are matched to models by the notes in the notebook aviation-forecast-research-plan",
+ "public_leaderboard": {
+  "date": "2026-12-28",
+  "rank": 2,
+  "teams": 8,
+  "leader": 84.83,
+  "leader_source": "notes in the notebook aviation-forecast-research-plan, 26 December 2026"
+ }
+}

@@ -1,0 +1,115 @@
+{
+ "source": "Printed log of the private Kaggle notebook aviation-overkill, version 4. Aggregates only.",
+ "code": "commit b6776af (all 12 modules in the notebook are identical to it)",
+ "made_up": false,
+ "selected": "pelt_blend",
+ "strategies": 37,
+ "qualified": 31,
+ "outer_origins": [
+  144,
+  148,
+  152,
+  156,
+  160,
+  164,
+  168,
+  172,
+  176,
+  180
+ ],
+ "mae_selected": 156.36,
+ "mae_ets": 278.79,
+ "by_origin_selected": [
+  300.12,
+  260.02,
+  132.38,
+  138.41,
+  127.26,
+  133.95,
+  114.06,
+  111.89,
+  118.73,
+  126.75
+ ],
+ "by_origin_ets": [
+  473.01,
+  372.32,
+  206.96,
+  373.85,
+  200.88,
+  146.77,
+  351.61,
+  221.71,
+  165.98,
+  274.81
+ ],
+ "by_year": {
+  "ets": [
+   178.7,
+   262.38,
+   395.3
+  ],
+  "pelt_blend": [
+   118.9,
+   144.99,
+   205.19
+  ]
+ },
+ "total_only": {
+  "pelt_blend": 108.66,
+  "ets": 239.71
+ },
+ "share_only": {
+  "pelt_blend": 112.32,
+  "ets": 138.74
+ },
+ "signed_bias": -83.16,
+ "path_coverage_80": 0.858,
+ "board": [
+  {
+   "strategy": "pelt_blend",
+   "mae": 156.36,
+   "worst": 300.12,
+   "win_share": 1.0
+  },
+  {
+   "strategy": "simulation_median",
+   "mae": 178.18,
+   "worst": 328.06,
+   "win_share": 1.0
+  },
+  {
+   "strategy": "simulation_mean",
+   "mae": 181.28,
+   "worst": 326.71,
+   "win_share": 1.0
+  },
+  {
+   "strategy": "mixture",
+   "mae": 190.75,
+   "worst": 324.82,
+   "win_share": 0.9
+  },
+  {
+   "strategy": "mean",
+   "mae": 190.25,
+   "worst": 343.82,
+   "win_share": 0.9
+  }
+ ],
+ "controls_three_dates": {
+  "drift": 339.88,
+  "ets_reference": 302.46,
+  "naive": 375.94,
+  "ridge_reference": 246.92
+ },
+ "configurations": 2000,
+ "fits": 10698,
+ "failed_fits": 19,
+ "seconds": 280,
+ "rejected": {
+  "spline": 10,
+  "gp_break": 6,
+  "gp": 3
+ }
+}
