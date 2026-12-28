@@ -131,20 +131,20 @@ flowchart LR
 - Errors partly cancel out, if the models are different. So similar models are skipped (`diverse`).
 - Weights are kept near equal (`stack` has a penalty). With few tests, free weights would learn noise.
 
-### 3i. The change-point blend, which won on Kaggle
+### 3i. The winner on Kaggle: adaptive blend + recent growth
 
 ```mermaid
 flowchart LR
-    A["Yearly growth"] --> B["Find the last<br/>clear change"]
-    B --> C["Median growth<br/>since then"]
+    A["Last 12 months"] --> C["Recent-growth forecast<br/>add the same step<br/>each year"]
+    B["Median year-on-year change<br/>of the last two years"] --> C
     C --> D["35%"]
     E["Adaptive blend<br/>of models"] --> F["65%"]
     D --> G["Final forecast"]
     F --> G
 ```
 
-- PELT is an exact method to cut a series into pieces with different averages. A penalty stops it from cutting too often.
-- The idea: after a change, old growth is misleading.
+- **The code name `pelt_blend` is misleading.** The code also looks for change points (PELT) and wants to use only the time after the last one. But it always keeps at least 36 months and then uses only the last 24 yearly steps, so the change points never alter this forecast.
+- So the winner is a simple idea: a model blend, plus "the last year again, with the recent growth added".
 
 ### 3j. Simulated paths and ranges
 
@@ -218,7 +218,7 @@ Found on 28 December 2026, after the last submission. Each has a test. **The Kag
 | One error correction without a solution stopped the whole tournament | Found by the study on series 1000 to 1059 |
 | `audit.py` could only read fixed Kaggle folders and had never run | It now checks each demo run |
 
-The winning change-point blend does not use the season specialist. But its models could include the affected methods, so its score may change a little.
+The winning blend does not use the season specialist. But its models could include the affected methods, so its score may change a little.
 
 ## 5. Limits
 
@@ -276,14 +276,14 @@ No. The dates are four months apart, and each test covers 36 months, so neighbou
 **6. What is the winner's curse?**
 <details><summary>Model answer</summary>
 
-If I compare many strategies on little data, the best one is partly just lucky. In my made-up study the winner reported 18 percent less error than ETS, but on hidden months it typically had 29 percent more, with an interval from 12 to 52 percent.
+If I compare many strategies on little data, the best one is partly just lucky. In my made-up study the winner reported 18 percent less error than ETS, but on hidden months it typically had 29 percent more, with an interval from 12 to 52 percent. Luck explains the rosy report. It does not explain the whole loss: a fixed blend that nobody picked by its score was also 23 percent worse than ETS on these series.
 
 </details>
 
 **7. Then why did it work on Kaggle?**
 <details><summary>Model answer</summary>
 
-I see two possible reasons. The real series had changes in growth, where the change-point idea can help, while my made-up series suit ETS. And it is one series, so luck is possible. One success cannot separate skill from luck.
+I see two possible reasons. The blend adds a simple recent-growth forecast, which may suit this series, while my made-up series suit ETS. And it is one series, so luck is possible. One success cannot separate skill from luck.
 
 </details>
 
@@ -346,14 +346,21 @@ With ten thousand fits, some always fail. Each fit runs inside a guard. A failur
 **16. How is the project tested without the competition data?**
 <details><summary>Model answer</summary>
 
-A generator makes series with trend, breaks and season. All 62 methods must return 36 finite numbers. A small tournament runs from start to end, and a separate script recomputes the scores from the saved files. Another test compares the README with the saved results. CI runs this on two Python versions.
+A generator makes series with trend, breaks and season. Each method must return 36 finite numbers. In CI that covers 56 of 62 methods; six need optional libraries. A small tournament runs from start to end, and a separate script recomputes the scores from the saved files. Another test compares the README with the saved results. CI runs this on two Python versions.
 
 </details>
 
 **17. What would you do differently?**
 <details><summary>Model answer</summary>
 
-Start small: ETS, a growth model and a change-point model, and their average. Keep the last three years closed until the end. Leave ETS only if the gain is large and has a reason. And test the whole selection method on made-up or other public series first, because there I can see if it works.
+Start small: ETS, a yearly growth model and a recent-growth model, and their average. Keep the last three years closed until the end. Leave ETS only if the gain is large and has a reason. And test the whole selection method on made-up or other public series first, because there I can see if it works.
+
+</details>
+
+**18. Would a fixed, simple blend have done as well as the tournament?**
+<details><summary>Model answer</summary>
+
+On my made-up series, neither was good: the tournament's winner had 29 percent more error than ETS, the fixed adaptive blend 23 percent more. The intervals overlap, so I cannot rank the two. The fixed blend has one advantage: its past score was honest, because nobody picked it for that score. On the real series I have no answer, because I did not submit a fixed blend.
 
 </details>
 
@@ -372,7 +379,7 @@ flowchart LR
 > For a small Kaggle competition I had to forecast three years of monthly flights from eighteen years of history. I built a tournament. It tries two thousand settings of
 > sixty-two methods, combines the best ones, and tests them at ten dates in the past without looking into the future. The winner reported an error 44 percent below a standard
 > model called ETS. On the public leaderboard it was 22 percent. That difference interested me more than the score. So I made sixty artificial series where I know
-> the future, and ran a small version of the same tournament. It promised a gain every time it left the simple model, but in two of three of these cases the simple model was better. The reason is that the ten tests
+> the future, and ran a small version of the same tournament. It promised a gain every time it left the simple model, but in two of three of these cases the simple model was better. One reason is that the ten tests
 > overlap, so there is little independent evidence, and the luckiest strategy wins. My lesson: first check the selection method, then trust its score.
 
 **CV bullet points** (use only what you can explain)

@@ -24,7 +24,7 @@ The score is the mean absolute error (MAE) in flights per month. Lower is better
 | 1. ETS, the simple model | 278.79 | 235.51 |
 | 2. Month-specific trend (ridge) | not in this test | 251.19 |
 | 3. Tournament: median of simulated paths | 178.18 | 193.23 |
-| 4. Tournament: change-point blend (winner) | **156.36** | **182.71** |
+| 4. Tournament: adaptive blend + recent growth (winner) | **156.36** | **182.71** |
 
 <sub>Past tests: average over ten dates, each followed by 36 months ([log of version 4](results/kaggle/run_v4.json); submission 3 was made by version 3). Public scores:
 [submission list](results/kaggle/public_scores.json), 28 December 2026. The competition is open until 30 December 2026, 23:00. The private score, which decides
@@ -49,7 +49,9 @@ On Kaggle we have one series and cannot repeat the test. So I made 60 series, ra
 | Real, on the hidden months | **1.29** | 1.12 to 1.52 |
 
 - **It promised an 18% lower error and delivered a 29% higher one.** It left ETS 46 times: 15 times it was better, 31 times worse.
-- **Why?** It compares 36 strategies on ten overlapping periods. The luckiest one looks best.
+- **Why so rosy?** It compares 36 strategies on ten overlapping periods. The luckiest one looks best.
+- **Luck is not the only reason for the loss.** The adaptive blend, taken every time without looking at its score, also has a 23% higher error than ETS (7% to 42%).
+  Most alternatives are simply weaker than ETS on these series.
 - **The "80%" ranges held only 52% of the hidden months.** They are much too narrow.
 - **Limits.** The made-up series suit ETS well, and this is the small version (100 settings, no trees, no neural networks). On the real data the
   tournament did beat ETS on the public score. The study shows that the *reported* gain can mislead, not that tournaments never work.
@@ -78,7 +80,7 @@ flowchart LR
 4. **Test.** Repeat for ten dates. The winner has an average error of 118.3, ETS 121.1.
 5. **Open the hidden months.** Now the winner has 274.6 and ETS 273.2. The small lead is gone, and both errors are more than twice as large.
 
-**What went wrong?** Growth slowed down after month 216. Nothing in the history said so, and no choice of model can fix that.
+**What went wrong?** Growth slowed down about ten months before the end of the history. Both models reacted too little.
 
 ## Try it in one minute
 

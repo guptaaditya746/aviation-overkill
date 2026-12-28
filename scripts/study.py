@@ -38,10 +38,13 @@ def one_series(seed):
             forecast = pd.read_csv(root / "submissions" / f"{name}.csv").iloc[:, 1]
             return float(np.abs(forecast - future).mean())
 
+        ranking = pd.read_csv(root / "reports/ranking.csv").set_index("method").mae
         band = pd.read_csv(root / "simulations/limits.csv")
         inside = float(np.mean((future >= band.p10) & (future <= band.p90)))
         return {"seed": seed, "selected": r["selected"], "past_selected": r["mae"], "past_ets": r["ets"],
-                "hidden_selected": hidden(r["selected"]), "hidden_ets": hidden("ets"), "coverage_80": inside}
+                "hidden_selected": hidden(r["selected"]), "hidden_ets": hidden("ets"), "coverage_80": inside,
+                # one fixed strategy that was not chosen by its score: without luck in the choice, is it better than ETS?
+                "past_adaptive": float(ranking["adaptive"]), "hidden_adaptive": hidden("adaptive")}
 
 
 def interval(values, seed=0):
@@ -70,6 +73,8 @@ def summarise(rows):
     return {"series": len(rows), "kept_ets": int((~changed).sum()), "left_ets": int(changed.sum()),
             "better_hidden": int((hidden[changed] < 1).sum()), "worse_hidden": int((hidden[changed] >= 1).sum()),
             "past_ratio": typical(past), "hidden_ratio": typical(hidden),
+            "adaptive_past_ratio": typical([r["past_adaptive"] / r["past_ets"] for r in rows]),
+            "adaptive_hidden_ratio": typical([r["hidden_adaptive"] / r["hidden_ets"] for r in rows]),
             # The plan was to report the mean gain in percent. A few series with a tiny ETS error dominate it,
             # so the ratio above was added after the first look at the results.
             "mean_past_gain": interval(100 * (1 - past)), "mean_hidden_gain": interval(100 * (1 - hidden)),

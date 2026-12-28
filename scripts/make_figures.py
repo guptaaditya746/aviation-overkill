@@ -27,7 +27,7 @@ def kaggle_results():
     left.legend(frameon=False, fontsize=10)
     left.set(title="Past tests: lower error at all ten dates", xlabel="forecast made at month (each covers the next 36 months)",
              ylabel="mean absolute error (flights per month)")
-    names = ["1. ETS", "2. Monthly trend\n(ridge)", "3. Tournament:\nmedian of paths", "4. Tournament:\nchange-point blend"]
+    names = ["1. ETS", "2. Monthly trend\n(ridge)", "3. Tournament:\nmedian of paths", "4. Tournament:\nblend + growth"]
     bars = right.bar(range(4), [s["public"] for s in sent], color=[BLUE, BLUE, ORANGE, ORANGE], width=0.62)
     right.bar_label(bars, fmt="%.1f", padding=3)
     right.set_xticks(range(4), names, fontsize=9)
