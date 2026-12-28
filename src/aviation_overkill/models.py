@@ -1,7 +1,7 @@
 import numpy as np
-from hierarchy import hierarchy
-from statistical import transform, structural, regression, gaussian, trend_model
-from learning import learning
+from .hierarchy import hierarchy
+from .statistical import transform, structural, regression, gaussian, trend_model
+from .learning import learning
 
 GROUPS = {
     "bench": "naive drift ets_reference ridge_reference",

@@ -1,5 +1,5 @@
 import numpy as np
-from models import GROUPS, SPACE, config
+from .models import GROUPS, SPACE, config
 
 # Cheap trials are oversampled so costly fits have a bounded share of runtime.
 BUDGET = dict(
@@ -59,11 +59,11 @@ def choose(db, keys, origins, count, ref, quota=1):
     return keep
 
 
-def initial(db, rng):
+def initial(db, rng, budget=BUDGET):
     for m in GROUPS["bench"]:
         db.register(config("bench", m, {}), "control")
-    for g, budget in BUDGET.items():
-        dest = len(db.models) + budget
+    for g, count in budget.items():
+        dest = len(db.models) + count
         i = 0
         while len(db.models) < dest:
             m = GROUPS[g][i % len(GROUPS[g])]

@@ -1,13 +1,23 @@
-import sys, time, json, platform, importlib.metadata as meta
+import importlib.metadata as meta
+import json
+import platform
+import sys
+import time
 import numpy as np
 import pandas as pd
-from registry import encode, digest
-from features import state, regimes, shares
-from search import choose, rank
-from ensemble import factory
-from uncertainty import simulate, confidence, intervals
-from models import forecast
-from extensions import extra_methods, ablations, pelt, budget_report
+from .registry import SOURCE, encode, digest
+from .features import state, regimes, shares
+from .search import choose, rank
+from .ensemble import factory
+from .uncertainty import simulate, confidence, intervals
+from .models import forecast
+from .extensions import extra_methods, ablations, pelt, budget_report
+
+
+
+def mature(origins, t):
+    """Past test dates that may be used at date t: all 36 months after them are already known."""
+    return [o for o in origins if o + 36 <= t]
 
 
 def stress(y, configs):
@@ -59,7 +69,7 @@ def audit(y, t, methods, T, paths):
                 },
                 **{
                     "month" + str(j + 1): abs(
-                        err[np.arange(36) % 12 == (j + t) % 12]
+                        err[(np.arange(36) + t) % 12 == j]
                     ).mean()
                     for j in range(12)
                 },
@@ -106,7 +116,7 @@ def evaluate(db, keys, ref, sample):
     traces = {}
     bounds = []
     for t in outer + [len(y)]:
-        prior = [o for o in origins if o + 36 <= t]
+        prior = mature(origins, t)
         assert max(prior) + 36 <= t and max(policy["screen"]) + 36 <= t
         shortlist = choose(db, keys, prior, 50, ref, 1)
         shortlist = choose(db, shortlist, prior, 20, ref, 1)
@@ -137,7 +147,9 @@ def evaluate(db, keys, ref, sample):
         picked = info["chosen"]
         db.stages["ensembles"] += time.monotonic() - tick
         tick = time.monotonic()
-        paths, detail = simulate(y[:t], P[:, picked], T, X[picked], seed=746 + t)
+        paths, detail = simulate(
+            y[:t], P[:, picked], T, X[picked], prior, seed=746 + t
+        )
         db.stages["simulation"] += time.monotonic() - tick
         methods["simulation_median"] = np.median(paths, 0)
         methods["simulation_mean"] = paths.mean(0)
@@ -297,10 +309,18 @@ def evaluate(db, keys, ref, sample):
     db.db.commit()
 
 
+
+def version(package):
+    try:
+        return meta.version(package)
+    except meta.PackageNotFoundError:  # the small demo does not need all of them
+        return "not installed"
+
+
 def report(db):
     root = db.root
     versions = {
-        k: meta.version(k)
+        k: version(k)
         for k in [
             "numpy",
             "scipy",
@@ -321,7 +341,7 @@ def report(db):
             versions=versions,
             python=sys.version,
             platform=platform.platform(),
-            source={p.name: digest(p.read_text()) for p in root.glob("*.py")},
+            source={p.name: digest(p.read_text()) for p in SOURCE.glob("*.py")},
             seed=746,
         ),
     )

@@ -2,8 +2,8 @@ import numpy as np
 from scipy.optimize import minimize
 from scipy.special import softmax
 from sklearn.linear_model import Ridge
-from features import state
-from search import rank
+from .features import align_months, state
+from .search import rank
 
 
 def stack(P, T, strength=0.15, robust=False):
@@ -93,14 +93,17 @@ def correction(P, T, X):
     from statsmodels.tsa.statespace.sarimax import SARIMAX
 
     residual = np.median(E, 0)
-    ar = SARIMAX(residual, order=(1, 0, 0), seasonal_order=(1, 0, 0, 12)).fit(
-        disp=False, maxiter=25
-    )
-    out["sarima_error"] = X + 0.3 * ar.forecast(36)
+    try:
+        ar = SARIMAX(residual, order=(1, 0, 0), seasonal_order=(1, 0, 0, 12)).fit(
+            disp=False, maxiter=25
+        )
+        out["sarima_error"] = X + 0.3 * ar.forecast(36)
+    except np.linalg.LinAlgError:  # no solution: keep the uncorrected forecast
+        out["sarima_error"] = X.copy()
     return out
 
 
-def factory(y, O, t, P, T, X, configs, ref):
+def factory(y, origins, t, P, T, X, configs, ref):
     scores = rank(P, T, ref)
     chosen, corr = diverse(P, T, scores, ref)
     Z = P[:, chosen]
@@ -118,20 +121,26 @@ def factory(y, O, t, P, T, X, configs, ref):
         winsor=np.clip(F, sorted_f[1], sorted_f[-2]).mean(0),
         inverse=np.average(F, axis=0, weights=1 / (typical + 0.01)),
     )
-    weights = gates(y, O, t, loss)
+    weights = gates(y, origins, t, loss)
     weights["stack"] = stack(Z, T)
     weights["minimax"] = stack(Z, T, 0.3, True)
     weights["bayes"] = softmax(-loss.sum(0) / max(loss.mean(), 1))
     weights["exponential"] = softmax(-typical / max(typical.mean(), 1) * 4)
     for name, w in weights.items():
         methods[name] = w @ F
-    for chunks, name in [
-        (np.split(np.arange(36), 3), "year"),
-        ([np.arange(i, 36, 12) for i in range(12)], "season"),
+    # The season specialist needs the same calendar month at every past origin.
+    for chunks, name, Zb, Tb in [
+        (np.split(np.arange(36), 3), "year", Z, T),
+        (
+            [np.arange(i, 36, 12) for i in range(12)],
+            "season",
+            align_months(Z, origins, t),
+            align_months(T, origins, t),
+        ),
     ]:
         v = np.zeros(36)
         for block in chunks:
-            w = stack(Z[:, :, block], T[:, block], 0.6)
+            w = stack(Zb[:, :, block], Tb[:, block], 0.6)
             v[block] = (0.5 * w + 0.5 * weights["stack"]) @ F[:, block]
         methods[name] = v
     # Draw a fixed library of sparse blends and evaluate a regularized shortlist.
@@ -157,7 +166,7 @@ def factory(y, O, t, P, T, X, configs, ref):
     methods["sparse"] = W[best].mean(0) @ F
     methods["pareto"] = W[frontier].mean(0) @ F
     methods["jackknife"] = np.mean(
-        [stack(np.delete(Z, i, 0), np.delete(T, i, 0)) @ F for i in range(len(O))], 0
+        [stack(np.delete(Z, i, 0), np.delete(T, i, 0)) @ F for i in range(len(origins))], 0
     )
     grouped = []
     for group in sorted({c["group"] for c in configs}):

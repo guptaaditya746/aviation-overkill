@@ -11,8 +11,8 @@ from statsmodels.tsa.regime_switching.markov_regression import MarkovRegression
 from sklearn.linear_model import HuberRegressor, ElasticNet, Lasso, QuantileRegressor
 from sklearn.gaussian_process import GaussianProcessRegressor
 from sklearn.gaussian_process.kernels import RBF, ExpSineSquared, DotProduct
-from features import regimes, design
-from hierarchy import extrapolate
+from .features import regimes, design
+from .hierarchy import extrapolate
 
 
 def transform(x, scale):
@@ -47,7 +47,7 @@ def regression(x, c):
         X = design(t, c["k"], c["dynamic"], False)
         X[:, 1] = z / 12
         if c["calendar"]:
-            from features import calendar
+            from .features import calendar
 
             cat = calendar(252)[t + c["offset"] + n - 1]
             X = np.c_[X, cat - cat[:n].mean(0)]
@@ -55,7 +55,7 @@ def regression(x, c):
             knots = np.linspace(-n + 12, -12, c["breaks"] + 2)[1:-1]
             for knot in knots:
                 X = np.c_[X, np.maximum(0, (z - knot) / 12)]
-            if method == "spline":
+            if method == "spline" and len(knots):
                 from patsy import cr
 
                 # Fixed natural spline knots and training bounds.
@@ -178,8 +178,9 @@ def component(x, c):
     if m == "ssa":
         A = np.lib.stride_tricks.sliding_window_view(x, 24)
         u, s, v = np.linalg.svd(A, full_matrices=False)
-        r = min(6, c["k"])
-        low = (u[:, :r] * s[:r]) @ v[:r]
+        # The first component is the trend. Each yearly wave needs a pair of components.
+        r = 2 * c["k"] + 1
+        low = (u[:, 1:r] * s[1:r]) @ v[1:r]
         return np.sum(
             [np.pad(row, (i, len(x) - 24 - i)) for i, row in enumerate(low)], 0
         ) / np.convolve(np.ones(len(A)), np.ones(24))
@@ -214,8 +215,6 @@ def trend_model(x, c):
     m = c["method"]
     if m in ("stl", "mstl", "ssa", "wavelet", "emd"):
         v = component(x, c)
-        if m == "ssa":
-            v = x - v
         return np.tile(v[-12:], 3) + extrapolate(
             x - v, 36, c["growth"], c["damp"] ** (1 / 12)
         )

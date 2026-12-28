@@ -4,7 +4,7 @@ import numpy as np
 from scipy.special import softmax
 from sklearn.gaussian_process import GaussianProcessRegressor
 from sklearn.gaussian_process.kernels import RBF, DotProduct
-from features import shares
+from .features import align_months, shares
 
 
 def partial_pool(y):
@@ -41,12 +41,12 @@ def gp_mixture(y):
     return softmax(evidence) @ np.array(experts)
 
 
-def extra_methods(y, O, P, T, F, ref):
+def extra_methods(y, origins, P, T, F, ref):
     # Thin to disjoint blocks for the likelihood and integrate an unknown
     # Gaussian forecast error variance with an inverse-gamma prior.
     keep = []
-    for i in reversed(range(len(O))):
-        if not keep or O[i] + 36 <= O[keep[-1]]:
+    for i in reversed(range(len(origins))):
+        if not keep or origins[i] + 36 <= origins[keep[-1]]:
             keep.append(i)
     residual = P[keep] - T[keep, None]
     s2 = max(1.0, np.mean(residual**2))
@@ -63,8 +63,8 @@ def extra_methods(y, O, P, T, F, ref):
         pooled_season=(ets.sum(1, keepdims=True) * profile).ravel(),
     )
     # Residual seasonal corrections around reconciled totals.
-    previous = P[:, ref].reshape(-1, 12)
-    target = T.reshape(-1, 12)
+    previous = align_months(P[:, ref], origins, len(y)).reshape(-1, 12)
+    target = align_months(T, origins, len(y)).reshape(-1, 12)
     residual_share = shares(target) - shares(previous)
     delta = np.median(residual_share, 0) * len(keep) / (len(keep) + 5)
     output["bayes_reconciled"] = (

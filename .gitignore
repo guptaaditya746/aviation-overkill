@@ -16,4 +16,11 @@ kaggle.json
 access_token
 kernel-metadata.json
 submission*
-aviation_overkill/
+/aviation_overkill/
+.venv/
+.pytest_cache/
+build/
+*.egg-info/
+
+# Output of scripts/demo.py and scripts/study.py
+demo_output/

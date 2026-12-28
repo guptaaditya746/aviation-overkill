@@ -1,8 +1,8 @@
 import numpy as np
-from features import shares
+from .features import align_months, shares
 
 
-def simulate(y, P, T, F, seed=746):
+def simulate(y, P, T, F, origins, seed=746):
     rng = np.random.default_rng(seed)
     n = 50000
     # Draw trend shocks and block errors from the available sequences.
@@ -13,7 +13,7 @@ def simulate(y, P, T, F, seed=746):
         [np.polyfit(np.arange(i), total[-i:], 1)[0] for i in range(3, len(rows) + 1)]
     )
     trend = rng.choice(slopes - slopes.mean(), 10000)
-    residual = (T - P.mean(1)).reshape(-1, 12)
+    residual = align_months(T - P.mean(1), origins, len(y)).reshape(-1, 12)
     centered = residual - residual.mean(1, keepdims=True)
     seasonal = shares(rows)
     deviations = seasonal - seasonal.mean(0)

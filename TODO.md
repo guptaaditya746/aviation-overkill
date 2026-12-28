@@ -34,6 +34,7 @@ The submitted version 3 path median and version 4 change-point blend are availab
 ### Follow-up work
 
 - [ ] Configure a GitHub Actions dispatch with a scoped Kaggle credential and record the triggering Git SHA. The current launcher can deploy checked-out code with an authenticated CLI.
-- [ ] Run the independent saved-output audit in a private Kaggle notebook with the completed run attached. The assertions in the main pipeline ran during the tournament.
-- [ ] Investigate spline configurations with incompatible design dimensions and extreme Gaussian-process outputs. Recheck all issue months after any fixes.
+- [ ] Run the independent saved-output audit in a private Kaggle notebook with the completed run attached. The assertions in the main pipeline ran during the tournament. *28 December 2026: `audit.py` had never run at all. It now runs in the tests and the demo, on made-up data only.*
+- [x] Investigate spline configurations with incompatible design dimensions. *Cause: `breaks=0` gives no knots. Fixed and tested on 28 December 2026.*
+- [ ] Investigate extreme Gaussian-process outputs (9 rejected fits in version 4). Recheck all issue months on Kaggle after the fixes of 28 December 2026; the fixed code has not run on the real data.
 - [ ] Study the remaining underforecast by year and test annual growth sensitivity. Keep the current ranking policy frozen for comparisons.

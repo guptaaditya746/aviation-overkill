@@ -13,8 +13,22 @@ def shares(rows):
     return rows / np.maximum(rows.sum(axis=1, keepdims=True), 1e-8)
 
 
+
+def align_months(blocks, origins, t):
+    """Turn past yearly blocks so that position i is the same calendar month as at issue date t.
+
+    A block that starts in May must be shifted before it is compared with one that starts in
+    January. The last axis holds the months, the first axis the origins.
+    """
+    out = np.empty(np.shape(blocks), dtype=float)
+    for i, (block, o) in enumerate(zip(np.asarray(blocks, dtype=float), origins)):
+        years = block.reshape(*block.shape[:-1], -1, 12)
+        out[i] = np.roll(years, (o - t) % 12, axis=-1).reshape(block.shape)
+    return out
+
+
 def regimes(y):
-    # Annual changes of rolling totals sampled quarterly, scaled within this origin.
+    # Monthly log changes of the rolling 12-month total, every third one, scaled within this origin.
     totals = np.convolve(y, np.ones(12), "valid")
     g = np.diff(np.log(np.maximum(totals, 1)))[::-1][::3][::-1].copy()
     g = (g - g.mean()) / (g.std() + 1e-6)

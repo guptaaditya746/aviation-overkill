@@ -1,6 +1,6 @@
 import numpy as np
 from scipy.optimize import linprog
-from features import shares, slope, regimes
+from .features import shares, slope, regimes
 
 
 def extrapolate(series, steps, kind, damping):

@@ -2,10 +2,30 @@ import warnings
 from pathlib import Path
 import numpy as np
 import pandas as pd
-from models import GROUPS, SPACE, config, forecast
+from .models import GROUPS, SPACE, config, forecast
 from threadpoolctl import threadpool_limits
 
-ROOT = Path(__file__).parent
+ROOT = Path(__file__).parent  # on Kaggle the outputs land next to the code
+FOLDERS = (
+    "checkpoints",
+    "reports",
+    "submissions",
+    "simulations",
+    "experiments",
+    "backtesting",
+    "features",
+    "configs",
+    "optimization",
+    "robustness",
+    "ensembles",
+    "data_validation",
+    "regime_detection",
+)
+
+
+def make_folders(root):
+    for folder in FOLDERS:
+        (root / folder).mkdir(parents=True, exist_ok=True)
 
 
 def inputs():
@@ -49,30 +69,15 @@ def run(smoke):
         if smoke:
             smoke_test(y)
             return
-        from registry import Registry
-        from search import search
+        from .registry import Registry
+        from .search import search
 
-        for folder in (
-            "checkpoints",
-            "reports",
-            "submissions",
-            "simulations",
-            "experiments",
-            "backtesting",
-            "features",
-            "configs",
-            "optimization",
-            "robustness",
-            "ensembles",
-            "data_validation",
-            "regime_detection",
-        ):
-            (ROOT / folder).mkdir(exist_ok=True)
+        make_folders(ROOT)
         db = Registry(ROOT, y)
         keys, ref = search(db)
         print("SEARCH COMPLETE", len(keys), flush=True)
         db.db.commit()
-        from tournament import evaluate, report
+        from .tournament import evaluate, report
 
         try:
             evaluate(db, keys, ref, sample)

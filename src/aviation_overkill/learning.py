@@ -2,7 +2,9 @@ import numpy as np
 from sklearn.ensemble import ExtraTreesRegressor
 from sklearn.linear_model import Ridge
 from sklearn.feature_selection import f_regression
-from features import feature_row
+from .features import feature_row
+
+HORIZON_COLUMN = -104  # where feature_row stores "h", counted from the end
 
 
 def neural(X, Y, c):
@@ -138,7 +140,7 @@ def learning(x, c):
                 np.r_[
                     scores.argsort()[-(8 + c["k"] * 4) :],
                     np.arange(X.shape[1] - 1, X.shape[1]),
-                    X.shape[1] - 102,
+                    X.shape[1] + HORIZON_COLUMN,
                 ]
             )
         mu = X[:, keep].mean(0)

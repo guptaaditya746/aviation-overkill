@@ -1,7 +1,14 @@
-import hashlib, json, sqlite3, time, warnings, shutil
-import numpy as np
+import hashlib
+import json
+import shutil
+import sqlite3
+import time
+import warnings
 from pathlib import Path
-from models import forecast
+import numpy as np
+from .models import forecast
+
+SOURCE = Path(__file__).parent
 
 
 def encode(value):
@@ -21,7 +28,7 @@ class Registry:
                 y,
                 [
                     (p.name, p.read_text())
-                    for p in sorted(root.glob("*.py"))
+                    for p in sorted(SOURCE.glob("*.py"))
                     if p.name
                     in (
                         "features.py",
