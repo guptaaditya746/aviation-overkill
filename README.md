@@ -1,5 +1,7 @@
 <h1 align="center">Aviation Overkill</h1>
 
+[Research guide](research/README.md) · [Paper draft](research/manuscript.md) · [Remote runs](research/REMOTE.md)
+
 <p align="center"><i>Does a huge model tournament forecast monthly flights better than one simple model, and can we trust its own score?</i></p>
 
 <p align="center"><a href="https://www.kaggle.com/competitions/aviation-forecasting-challenge"><img alt="Kaggle: Aviation Forecasting Challenge" src="https://img.shields.io/badge/Kaggle-Aviation%20Forecasting-20beff"></a> <img alt="status: competition open until 30 Dec 2026" src="https://img.shields.io/badge/status-competition%20open-f2a900"> <a href="https://github.com/guptaaditya746/aviation-overkill/actions/workflows/ci.yml"><img alt="CI" src="https://github.com/guptaaditya746/aviation-overkill/actions/workflows/ci.yml/badge.svg"></a> <img alt="python: 3.10+" src="https://img.shields.io/badge/python-3.10+-3776ab"></p>

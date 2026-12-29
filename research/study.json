@@ -1,0 +1,15 @@
+{
+  "project": "aviation-overkill",
+  "title": "Selection bias in forecasting",
+  "parameter": "number of configurations",
+  "grid": [
+    10,
+    50,
+    200
+  ],
+  "metric": "36-month MAE",
+  "direction": "min",
+  "group": "independent traffic series",
+  "baseline": "fixed ETS forecast",
+  "candidate": "nested model tournament"
+}
